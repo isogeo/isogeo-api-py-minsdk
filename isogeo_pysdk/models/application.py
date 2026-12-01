@@ -154,7 +154,8 @@ class Application(object):
         self._groups = [None]
         self._kind = None
         self._name = None
-        self._redirect_uris = None
+        # the API requires a non-empty list for user applications (a [None] list is stored as an empty URI)
+        self._redirect_uris = [None]
         self._scopes = None
         self._staff = None
         self._type = None

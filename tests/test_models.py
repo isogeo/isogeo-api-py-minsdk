@@ -48,9 +48,9 @@ class TestModels(unittest.TestCase):
                 self.assertIn("someNewApiField", logs.output[0])
 
     def test_application_creation_dict(self):
-        """Application creation must send the kind and no unset attribute (#356)."""
+        """Application creation must send the kind, the redirect URIs required by the API and no unset attribute (#356)."""
         app = models.Application(name="x", type="group", kind="confidential")
-        self.assertEqual(app.to_dict_creation(), {"kind": "confidential", "name": "x", "type": "group"})
+        self.assertEqual(app.to_dict_creation(), {"kind": "confidential", "name": "x", "redirect_uris": [None], "type": "group"})
 
     def test_api_fields_are_declared(self):
         """Fields added to the API are stored by the models (#355)."""
