@@ -25,7 +25,8 @@ from uuid import uuid4
 
 # module target
 from isogeo_pysdk.api.routes_metadata import ApiMetadata
-from isogeo_pysdk.models import Metadata
+from isogeo_pysdk.api.routes_share import ApiShare
+from isogeo_pysdk.models import Metadata, Share
 
 
 # #############################################################################
@@ -100,6 +101,37 @@ class TestMetadataUpdate(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.api_metadata.update(md, fields_to_clear=("notAField",))
         self.api_client.request.assert_not_called()
+
+
+class TestShareCreate(unittest.TestCase):
+    """ApiShare.create with check_exists must list the shares of the right workgroup (#357)."""
+
+    def setUp(self):
+        self.api_client = mock_api_client()
+        # shares accessible by the application, as cached by connect() in group mode
+        self.api_client._shares = [{"_id": uuid4().hex, "name": "app share"}]
+        self.api_client._wg_shares = {}
+        self.wg1, self.wg2 = uuid4().hex, uuid4().hex
+        self.existing_id = uuid4().hex
+        self.api_client.get.return_value = mock_response([{"_id": self.existing_id, "name": "existing"}])
+        self.new_id = uuid4().hex
+        self.api_client.post.return_value = mock_response({"_id": self.new_id, "name": "new share"})
+        self.api_share = ApiShare(self.api_client)
+
+    def test_create_new_share(self):
+        new_share = self.api_share.create(self.wg1, Share(name="new share", type="application"), check_exists=1)
+        self.assertIsInstance(new_share, Share)
+        self.assertEqual(self.api_client._wg_shares, {self.wg1: {"existing": self.existing_id, "new share": self.new_id}})
+
+    def test_create_existing_share(self):
+        self.assertFalse(self.api_share.create(self.wg1, Share(name="existing", type="application"), check_exists=1))
+        self.api_client.post.assert_not_called()
+
+    def test_check_is_scoped_to_the_workgroup(self):
+        self.api_share.create(self.wg1, Share(name="new share", type="application"), check_exists=1)
+        self.api_client.get.return_value = mock_response([])
+        self.assertIsInstance(self.api_share.create(self.wg2, Share(name="existing", type="application")), Share)
+        self.assertEqual(self.api_client.get.call_count, 2)
 
 
 # ##############################################################################

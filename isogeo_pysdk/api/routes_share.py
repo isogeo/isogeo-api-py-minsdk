@@ -21,6 +21,7 @@ from requests.models import Response
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Application, Catalog, Share, Workgroup
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -90,7 +91,7 @@ class ApiShare:
         if caching and workgroup_id is None:
             self.api_client._shares = shares
         elif caching:
-            self.api_client._wg_shares = shares
+            wg_cache_fill(self.api_client._wg_shares, workgroup_id, shares)
         else:
             pass
 
@@ -153,10 +154,10 @@ class ApiShare:
         # check if share already exists in workgroup
         if check_exists == 1:
             # retrieve workgroup shares
-            if not self.api_client._wg_shares:
-                share.listing()
+            if workgroup_id not in self.api_client._wg_shares:
+                self.listing(workgroup_id=workgroup_id)
             # check
-            if share.name in self.api_client._wg_shares:
+            if share.name in self.api_client._wg_shares.get(workgroup_id, {}):
                 logger.debug(
                     "Share with the same name already exists: {}. Use 'share_update' instead.".format(
                         share.name
@@ -188,7 +189,7 @@ class ApiShare:
 
         # load new share and save it to the cache
         new_share = Share(**req_new_share.json())
-        self.api_client._shares[new_share.name] = new_share._id
+        wg_cache_set(self.api_client._wg_shares, workgroup_id, new_share.name, new_share._id)
 
         # end of method
         return new_share
@@ -294,8 +295,9 @@ class ApiShare:
 
         # update share in cache
         new_share = Share(**req_share_update.json())
-        if caching:
-            self.api_client._shares[new_share.name] = new_share._id
+        # the owner workgroup is only known if the API returns it
+        if caching and isinstance(new_share._creator, dict):
+            wg_cache_set(self.api_client._wg_shares, new_share._creator.get("_id"), new_share.name, new_share._id)
 
         # end of method
         return new_share
