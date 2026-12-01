@@ -27,6 +27,7 @@ from uuid import uuid4
 from isogeo_pysdk.api.routes_catalog import ApiCatalog
 from isogeo_pysdk.api.routes_contact import ApiContact
 from isogeo_pysdk.api.routes_event import ApiEvent
+from isogeo_pysdk.api.routes_feature_attributes import ApiFeatureAttribute
 from isogeo_pysdk.api.routes_metadata import ApiMetadata
 from isogeo_pysdk.api.routes_metadata_bulk import ApiBulk
 from isogeo_pysdk.api.routes_service import ApiService
@@ -263,6 +264,25 @@ class TestEventCreate(unittest.TestCase):
         self.assertEqual(existing._id, self.existing_id)
         self.assertEqual(existing.parent_resource, self.md._id)
         self.api_client.post.assert_not_called()
+
+
+class TestFeatureAttributesImport(unittest.TestCase):
+    """ApiFeatureAttribute.import_from_dataset with a source without feature attributes (#354)."""
+
+    def setUp(self):
+        self.api_client = mock_api_client()
+        self.api_client.get.return_value = mock_response([])
+        self.api_attributes = ApiFeatureAttribute(self.api_client)
+        self.md_src = Metadata(_id=uuid4().hex, type="vectorDataset")
+        self.md_dst = Metadata(_id=uuid4().hex, type="vectorDataset")
+
+    def test_empty_source(self):
+        self.assertFalse(self.api_attributes.import_from_dataset(self.md_src, self.md_dst, "update_or_add"))
+        self.assertEqual(self.api_client.get.call_count, 1)
+
+    def test_incorrect_mode(self):
+        with self.assertRaises(ValueError):
+            self.api_attributes.import_from_dataset(self.md_src, self.md_dst, "replace")
 
 
 # ##############################################################################
