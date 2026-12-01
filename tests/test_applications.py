@@ -180,6 +180,17 @@ class TestApplications(unittest.TestCase):
         # add created application to deletion
         self.li_fixtures_to_delete.append(application_new._id)
 
+    def test_applications_create_confidential(self):
+        """POST :applications/} - the kind is sent at creation (#356)"""
+        application_new = self.isogeo.application.create(
+            application=Application(name=get_test_marker(), type="group", kind="confidential"), check_exists=0
+        )
+
+        # checks
+        self.assertIsInstance(application_new, Application)
+        self.li_fixtures_to_delete.append(application_new._id)
+        self.assertEqual(application_new.kind, "confidential")
+
     def test_applications_create_checking_name(self):
         """POST :applications/}"""
         # vars

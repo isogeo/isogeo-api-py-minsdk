@@ -177,6 +177,23 @@ class TestShares(unittest.TestCase):
         # add created share to deletion
         self.li_fixtures_to_delete.append(share_new._id)
 
+    def test_shares_create_checking_name(self):
+        """POST :groups/{workgroup_uuid}/shares/} - check_exists=1 (#357)"""
+        share_name = "{} - {}".format(get_test_marker(), self.discriminator)
+
+        # create it online
+        share_new = self.isogeo.share.create(
+            workgroup_id=WORKGROUP_TEST_FIXTURE_UUID, share=Share(name=share_name, type="application"), check_exists=1
+        )
+        self.assertIsInstance(share_new, Share)
+        self.li_fixtures_to_delete.append(share_new._id)
+
+        # try to create a share with the same name
+        share_same_name = self.isogeo.share.create(
+            workgroup_id=WORKGROUP_TEST_FIXTURE_UUID, share=Share(name=share_name, type="application"), check_exists=1
+        )
+        self.assertFalse(share_same_name)
+
     # def test_shares_create_complete(self):
     #     """POST :groups/{workgroup_uuid}/shares/}"""
     #     # populate model object locally

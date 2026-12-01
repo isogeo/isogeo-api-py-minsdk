@@ -663,6 +663,39 @@ class TestMetadatasVector(unittest.TestCase):
         self.assertEqual(updated_metadata.abstract, "Test abstract")
         self.assertEqual(updated_metadata.geometry, "Point")
 
+    def test_metadatas_update_partial_and_fields_to_clear(self):
+        """PATCH :resources/{metadata_uuid} - only the set fields are sent, fields_to_clear empties the listed ones (#359)"""
+        metadata_title = "{} - {}".format(get_test_marker(), self.discriminator)
+        created_metadata = self.isogeo.metadata.create(
+            WORKGROUP_TEST_FIXTURE_UUID,
+            metadata=Metadata(
+                title=metadata_title, abstract="Abstract to keep", collectionContext="Context to clear", type="vectorDataset"
+            ),
+        )
+        self.assertIsInstance(created_metadata, Metadata)
+        self.li_fixtures_to_delete.append(created_metadata._id)
+
+        # a partial metadata only updates its set fields: the others are kept
+        new_title = "{} - updated".format(metadata_title)
+        self.assertIsInstance(
+            self.isogeo.metadata.update(Metadata(_id=created_metadata._id, type="vectorDataset", title=new_title)), Metadata
+        )
+        updated_metadata = self.isogeo.metadata.get(created_metadata._id)
+        self.assertEqual(updated_metadata.title, new_title)
+        self.assertEqual(updated_metadata.abstract, "Abstract to keep")
+        self.assertEqual(updated_metadata.collectionContext, "Context to clear")
+
+        # fields_to_clear empties the listed fields only, whatever their value on the metadata
+        self.assertIsInstance(self.isogeo.metadata.update(updated_metadata, fields_to_clear=("collectionContext",)), Metadata)
+        updated_metadata = self.isogeo.metadata.get(created_metadata._id)
+        self.assertIsNone(updated_metadata.collectionContext)
+        self.assertEqual(updated_metadata.title, new_title)
+        self.assertEqual(updated_metadata.abstract, "Abstract to keep")
+
+        # unknown fields are rejected before any request
+        with self.assertRaises(ValueError):
+            self.isogeo.metadata.update(updated_metadata, fields_to_clear=("notAField",))
+
     def test_metadatas_update_multilingual_put(self):
         """PUT :resources/{metadata_uuid}"""
         # retrieve fixture metadata

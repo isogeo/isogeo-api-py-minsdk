@@ -185,6 +185,32 @@ class TestEvents(unittest.TestCase):
         self.assertEqual(event_new_creation.description, None)
         self.assertEqual(event_new_update.description, event_description)
 
+    def test_events_create_creation_already_exists(self):
+        """POST :resources/{metadata_uuid}/events - a metadata has only one creation event (#342)"""
+        metadata = self.isogeo.metadata.create(
+            WORKGROUP_TEST_FIXTURE_UUID,
+            metadata=Metadata(title="{} - {}".format(get_test_marker(), self.discriminator), type="vectorDataset"),
+        )
+        try:
+            # ISO 8601 date as returned by the API (25 characters)
+            event_creation = self.isogeo.metadata.events.create(
+                metadata=metadata, event=Event(date="2020-01-01T00:00:00+00:00", kind="creation")
+            )
+            self.assertIsInstance(event_creation, Event)
+            self.assertEqual(event_creation.kind, "creation")
+
+            # a second creation event is not created: the existing one is returned
+            event_existing = self.isogeo.metadata.events.create(
+                metadata=metadata, event=Event(date=strftime("%Y-%m-%d", gmtime()), kind="creation")
+            )
+            self.assertIsInstance(event_existing, Event)
+            self.assertEqual(event_existing._id, event_creation._id)
+            self.assertEqual(event_existing.parent_resource, metadata._id)
+            md_events = self.isogeo.metadata.events.listing(metadata)
+            self.assertEqual(len([evt for evt in md_events if evt.get("kind") == "creation"]), 1)
+        finally:
+            self.isogeo.metadata.delete(metadata._id)
+
     # def test_events_create_checking_name(self):
     #     """POST :groups/{workgroup_uuid}/events/}"""
     #     # vars

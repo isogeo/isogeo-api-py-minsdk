@@ -413,6 +413,34 @@ class TestWorkgroups(unittest.TestCase):
         # add created workgroup to deletion
         self.li_fixtures_to_delete.append(workgroup_fixture_updated._id)
 
+    def test_workgroups_update_keeps_api_fields(self):
+        """PUT :groups/{workgroup_uuid} - fields added to the API are sent back on update (#355)"""
+        workgroup_fixture = self.isogeo.workgroup.create(
+            workgroup=Workgroup(contact=Contact(name=get_test_marker(), email="test@isogeo.com")), check_exists=0
+        )
+        self.li_fixtures_to_delete.append(workgroup_fixture._id)
+
+        # set the fields added to the API (2.30 and 2.31)
+        workgroup_fixture = self.isogeo.workgroup.get(workgroup_fixture._id)
+        sort_supported = workgroup_fixture.defaultSort is not None  # API >= 2.31
+        workgroup_fixture.hasAIFunctionalities = True
+        workgroup_fixture.context = "Workgroup context"
+        if sort_supported:
+            workgroup_fixture.defaultSort = "-_modified"
+        self.isogeo.workgroup.update(workgroup_fixture)
+
+        # update another field from the retrieved workgroup: the API fields must be kept
+        workgroup_fixture = self.isogeo.workgroup.get(workgroup_fixture._id)
+        workgroup_fixture.metadataLanguage = "en"
+        self.isogeo.workgroup.update(workgroup_fixture)
+
+        workgroup_updated = self.isogeo.workgroup.get(workgroup_fixture._id)
+        self.assertEqual(workgroup_updated.metadataLanguage, "en")
+        self.assertTrue(workgroup_updated.hasAIFunctionalities)
+        self.assertEqual(workgroup_updated.context, "Workgroup context")
+        if sort_supported:
+            self.assertEqual(workgroup_updated.defaultSort, "-_modified")
+
     def test_workgroups_update_multilingual(self):
 
         # retrieve multilingual workgroup
