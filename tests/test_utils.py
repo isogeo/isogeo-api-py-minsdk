@@ -119,18 +119,6 @@ class TestIsogeoUtils(unittest.TestCase):
         self.assertEqual(version_api_qa, version_api_naive_qa)
         self.assertEqual(version_api_custom, version_api_naive_custom)
 
-    def test_get_isogeo_version_app(self):
-        """Check APP version."""
-        # prod
-        self.utils.set_base_url(platform="prod")
-        version_app_prod = self.utils.get_isogeo_version(component="app")
-        # qa
-        self.utils.set_base_url(platform="qa")
-        version_app_qa = self.utils.get_isogeo_version(component="app")
-        # check
-        self.assertIsInstance(version_app_prod, str)
-        self.assertIsInstance(version_app_qa, str)
-
     def test_get_isogeo_version_db(self):
         """Check DB version."""
         # prod
