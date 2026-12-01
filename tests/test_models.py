@@ -48,6 +48,11 @@ class TestModels(unittest.TestCase):
                     cls(someNewApiField=1)
                 self.assertIn("someNewApiField", logs.output[0])
 
+    def test_application_creation_dict(self):
+        """Application creation must send the kind and no unset attribute (#356)."""
+        app = models.Application(name="x", type="group", kind="confidential")
+        self.assertEqual(app.to_dict_creation(), {"kind": "confidential", "name": "x", "type": "group"})
+
 
 # ##############################################################################
 # ##### Stand alone program ########

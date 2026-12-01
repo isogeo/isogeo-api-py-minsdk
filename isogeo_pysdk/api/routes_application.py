@@ -173,7 +173,8 @@ class ApiApplication:
         - 0 = no check
         - 1 = compare name [DEFAULT]
 
-        :param class application: Application model object to create
+        :param class application: Application model object to create. Its `type` (group | user) and `kind` (public | confidential) \
+            are required by the API: only a confidential application gets a client secret.
         """
         # check if application already exists in workgroup
         if check_exists == 1:

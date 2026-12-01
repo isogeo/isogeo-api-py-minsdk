@@ -107,6 +107,7 @@ class Application(object):
 
     ATTR_CREA = {
         "canHaveManyGroups": bool,
+        "kind": str,
         "name": str,
         "redirect_uris": list,
         "scopes": list,
@@ -153,8 +154,8 @@ class Application(object):
         self._groups = [None]
         self._kind = None
         self._name = None
-        self._redirect_uris = [None]
-        self._scopes = [None]
+        self._redirect_uris = None
+        self._scopes = None
         self._staff = None
         self._type = None
         self._url = None
@@ -485,12 +486,14 @@ class Application(object):
         return result
 
     def to_dict_creation(self) -> dict:
-        """Returns the model properties as a dict structured for creation purpose (POST)"""
+        """Returns the model properties as a dict structured for creation purpose (POST). Attributes not set (None) are not included."""
         result = {}
 
         for attr, _ in self.ATTR_CREA.items():
             # get attribute value
             value = getattr(self, attr)
+            if value is None:
+                continue
             # switch attribute name for creation purpose
             if attr in self.ATTR_MAP:
                 attr = self.ATTR_MAP.get(attr)
