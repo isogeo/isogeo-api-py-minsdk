@@ -20,13 +20,14 @@
 # standard library
 import unittest
 from datetime import datetime, timedelta
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 # module target
 from isogeo_pysdk.api.routes_catalog import ApiCatalog
 from isogeo_pysdk.api.routes_contact import ApiContact
 from isogeo_pysdk.api.routes_metadata import ApiMetadata
+from isogeo_pysdk.api.routes_service import ApiService
 from isogeo_pysdk.api.routes_share import ApiShare
 from isogeo_pysdk.models import Catalog, Contact, Metadata, Share
 from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
@@ -177,6 +178,40 @@ class TestWorkgroupCaches(unittest.TestCase):
         self.api_client.get.return_value = mock_response([])
         self.api_client.post.return_value = mock_response({"_id": self.new_id, "name": "X", "$scan": False})
         self.assertIsInstance(api_catalog.create(self.wg2, Catalog(name="X"), check_exists=1), Catalog)
+
+
+@patch("isogeo_pysdk.api.routes_service.requests.request")
+class TestServiceCreate(unittest.TestCase):
+    """ApiService.create must use the client network settings and trigger the layers autofill with a PATCH (#349)."""
+
+    def setUp(self):
+        self.api_client = mock_api_client()
+        self.api_client._formats_geo = [{"code": "wms", "type": "service"}]
+        self.api_client.search.return_value = MagicMock(results=[])
+        self.md_id = uuid4().hex
+        self.api_client.metadata.create.return_value = Metadata(_id=self.md_id, title="Service", type="service")
+        self.api_client.patch.return_value = mock_response({"_id": self.md_id})
+        self.api_service = ApiService(self.api_client)
+        self.wg_id = uuid4().hex
+        self.url = "https://example.org/geoserver/ows?service=wms&request=GetCapabilities"
+
+    def test_availability_check_uses_client_settings(self, mock_request):
+        mock_request.return_value = mock_response()
+        self.api_service.create(self.wg_id, self.url, service_title="Service")
+        call_kwargs = mock_request.call_args.kwargs
+        self.assertIs(call_kwargs.get("proxies"), self.api_client.proxies)
+        self.assertIs(call_kwargs.get("verify"), self.api_client.ssl)
+        self.assertIs(call_kwargs.get("timeout"), self.api_client.timeout)
+
+    def test_ignore_availability_skips_the_check(self, mock_request):
+        self.api_service.create(self.wg_id, self.url, service_title="Service", ignore_availability=1)
+        mock_request.assert_not_called()
+
+    def test_layers_autofill_uses_patch(self, mock_request):
+        mock_request.return_value = mock_response()
+        self.api_service.create(self.wg_id, self.url, service_title="Service")
+        self.assertEqual(self.api_client.patch.call_args.kwargs.get("json"), {"title": "Service"})
+        self.api_client.metadata.update.assert_not_called()
 
 
 # ##############################################################################

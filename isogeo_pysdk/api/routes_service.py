@@ -168,7 +168,8 @@ class ApiService:
         :param str service_format: format of the web service. Must be one of the accepted codes in API (Non exhaustive list: 'efs', 'ems', 'wfs', 'wms', 'wmts'). If is None, so the it'll try to guess it from the URL.
         :param str service_title: title for the metadata service in case of analisis fail. OPTIONNAL.
         :param bool check_exists: check if a metadata with the same service base URL and format alerady exists. Defaults to True.
-        :param bool ignore_availability: the service URL is tested to determine if it can be reached (HEAD then GET). This option allow to ignore the test result.\
+        :param bool ignore_availability: the service URL is tested to determine if it can be reached (HEAD then GET), with the proxies, SSL \
+            verification and timeout of the client. This option allows to skip this test.\
             Can be useful if the service is only reachable by certains URLs or domains like *.isogeo.com. Defaults to False.
         :param str http_verb: HTTP verb to use to check the if the service is available. Must be one of: GET, HEAD
 
@@ -222,38 +223,41 @@ class ApiService:
             )
 
         # check if service is available
-        # do not use Isogeo Api client to make requests because of tokens, use a 'fresh' requests session
-        # TO DO: improve http handler isogeo_adapter = HTTPAdapter(max_retries=3)
-        req_check_reachable = requests.request(method=http_verb, url=service_url)
-        if req_check_reachable.status_code >= 400 and http_verb == "HEAD":
-            logger.debug(
-                "HEAD failed. It can occur because of an Esri server... Retrying one again with a GET..."
+        if ignore_availability:
+            logger.debug("Service availability check skipped: {}".format(service_url))
+        else:
+            # do not use Isogeo Api client to make requests because of tokens, use a 'fresh' requests session
+            # but with the client network settings (proxies, custom certificate authorities)
+            req_check_reachable = requests.request(
+                method=http_verb,
+                url=service_url,
+                proxies=self.api_client.proxies,
+                verify=self.api_client.ssl,
+                timeout=self.api_client.timeout,
             )
-            return self.create(
-                workgroup_id=workgroup_id,
-                service_url=service_url,
-                service_type=service_type,
-                service_format=service_format,
-                service_title=service_title,
-                check_exists=check_exists,
-                ignore_availability=ignore_availability,
-                http_verb="GET",
-            )
-        elif req_check_reachable.status_code >= 400 and http_verb == "GET":
-            if ignore_availability:
-                logger.error(
-                    "GET failed. Geographic server doesn't seem to be reachable but the availability is set to be ignored."
+            if req_check_reachable.status_code >= 400 and http_verb == "HEAD":
+                logger.debug(
+                    "HEAD failed. It can occur because of an Esri server... Retrying one again with a GET..."
                 )
-            else:
+                return self.create(
+                    workgroup_id=workgroup_id,
+                    service_url=service_url,
+                    service_type=service_type,
+                    service_format=service_format,
+                    service_title=service_title,
+                    check_exists=check_exists,
+                    ignore_availability=ignore_availability,
+                    http_verb="GET",
+                )
+            elif req_check_reachable.status_code >= 400:
                 logger.warning(
-                    "GET failed. Geographic server seems to be out of service"
+                    "GET failed. Geographic server seems to be out of service. Use 'ignore_availability' to skip this check."
                 )
                 return (False, req_check_reachable)
-        else:
-            logger.debug(
-                "{} successed. Service {} is reachable.".format(http_verb, service_url)
-            )
-            pass
+            else:
+                logger.debug(
+                    "{} successed. Service {} is reachable.".format(http_verb, service_url)
+                )
 
         # -- SERVICE URL
         url_parsed = urlparse(service_url)  # parsing the given URL
@@ -384,17 +388,26 @@ class ApiService:
             title=service_title,
         )
 
-        # checking response
-        if isinstance(new_metadata_service, tuple):
-            return new_metadata_service
-
         # create it online
         new_metadata_service = self.api_client.metadata.create(
             workgroup_id=workgroup_id, metadata=new_metadata_service
         )
 
-        # update it (patch) to trigger the layers autofill
-        self.api_client.metadata.update(new_metadata_service)
+        # checking response
+        if isinstance(new_metadata_service, tuple):
+            return new_metadata_service
+
+        # only a PATCH triggers the layers autofill on API side (metadata.update forces PUT for services)
+        req_autofill = self.api_client.patch(
+            url=self.utils.get_request_base_url(route="resources/{}".format(new_metadata_service._id)),
+            json={"title": new_metadata_service.title},
+            headers=self.api_client.header,
+            proxies=self.api_client.proxies,
+            verify=self.api_client.ssl,
+            timeout=self.api_client.timeout,
+        )
+        if isinstance(checker.check_api_response(req_autofill), tuple):
+            logger.warning("Layers autofill of the service metadata {} failed.".format(new_metadata_service._id))
 
         new_md = self.api_client.metadata.get(
             metadata_id=new_metadata_service._id, include=("layers", "operations")
