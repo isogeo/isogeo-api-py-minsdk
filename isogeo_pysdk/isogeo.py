@@ -192,6 +192,7 @@ class Isogeo(OAuth2Session):
         # user
         self._user = User()  # authenticated user profile
         # workgroup
+        # workgroup caches are indexed by workgroup UUID: {workgroup_id: {key: object_id}}
         self._wg_applications_names = {}  # workgroup applications by names
         self._wg_catalogs_names = {}  # workgroup catalogs by names
         self._wg_contacts_emails = {}  # workgroup contacts by emails
@@ -200,7 +201,7 @@ class Isogeo(OAuth2Session):
         self._wg_datasources_names = {}  # workgroup datasources by names
         self._wg_datasources_urls = {}  # workgroup datasources by urls (location)
         self._wg_licenses_names = {}  # workgroup licenses by names
-        self._wg_shares = {}  # workgroup shares by names, indexed by workgroup UUID
+        self._wg_shares = {}  # workgroup shares by names
         self._wg_specifications_names = {}  # workgroup specifications by names
 
         # checking internet connection

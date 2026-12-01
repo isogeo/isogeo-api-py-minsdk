@@ -18,6 +18,7 @@ import logging
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Application, Workgroup
+from isogeo_pysdk.workgroup_cache import wg_cache_fill
 
 # #############################################################################
 # ########## Global #############
@@ -110,9 +111,7 @@ class ApiApplication:
                 i.get("name"): i.get("_id") for i in applications
             }
         elif caching:
-            self.api_client._wg_applications_names = {
-                i.get("name"): i.get("_id") for i in applications
-            }
+            wg_cache_fill(self.api_client._wg_applications_names, workgroup_id, applications)
         else:
             pass
 

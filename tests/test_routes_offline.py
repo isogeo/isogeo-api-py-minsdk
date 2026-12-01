@@ -24,9 +24,12 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 # module target
+from isogeo_pysdk.api.routes_catalog import ApiCatalog
+from isogeo_pysdk.api.routes_contact import ApiContact
 from isogeo_pysdk.api.routes_metadata import ApiMetadata
 from isogeo_pysdk.api.routes_share import ApiShare
-from isogeo_pysdk.models import Metadata, Share
+from isogeo_pysdk.models import Catalog, Contact, Metadata, Share
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
 
 
 # #############################################################################
@@ -132,6 +135,48 @@ class TestShareCreate(unittest.TestCase):
         self.api_client.get.return_value = mock_response([])
         self.assertIsInstance(self.api_share.create(self.wg2, Share(name="existing", type="application")), Share)
         self.assertEqual(self.api_client.get.call_count, 2)
+
+
+class TestWorkgroupCaches(unittest.TestCase):
+    """check_exists caches must be scoped to a workgroup (#358)."""
+
+    def setUp(self):
+        self.api_client = mock_api_client()
+        for cache in ("_wg_catalogs_names", "_wg_contacts_emails", "_wg_contacts_names"):
+            setattr(self.api_client, cache, {})
+        self.wg1, self.wg2 = uuid4().hex, uuid4().hex
+        self.wg1_object_id = uuid4().hex
+        self.new_id = uuid4().hex
+
+    def test_helpers(self):
+        cache = {}
+        # no partial cache before a listing
+        wg_cache_set(cache, self.wg1, "a", self.wg1_object_id)
+        self.assertEqual(cache, {})
+        wg_cache_fill(cache, self.wg1, [{"_id": self.wg1_object_id, "name": "a"}])
+        # renaming replaces the previous key
+        wg_cache_set(cache, self.wg1, "b", self.wg1_object_id)
+        self.assertEqual(cache, {self.wg1: {"b": self.wg1_object_id}})
+
+    def test_contact_check_is_scoped_to_the_workgroup(self):
+        api_contact = ApiContact(self.api_client)
+        self.api_client.get.return_value = mock_response([{"_id": self.wg1_object_id, "name": "X", "email": "x@x.fr"}])
+        api_contact.listing(self.wg1)
+        # the contact X of the workgroup 1 must not be returned for the workgroup 2
+        self.api_client.get.return_value = mock_response([])
+        self.api_client.post.return_value = mock_response({"_id": self.new_id, "name": "X", "email": "x@x.fr"})
+        new_contact = api_contact.create(self.wg2, Contact(name="X"), check_exists=1)
+        self.assertEqual(new_contact._id, self.new_id)
+        self.assertEqual(self.api_client._wg_contacts_names, {self.wg1: {"X": self.wg1_object_id}, self.wg2: {"X": self.new_id}})
+
+    def test_catalog_check_is_scoped_to_the_workgroup(self):
+        api_catalog = ApiCatalog(self.api_client)
+        self.api_client.get.return_value = mock_response([{"_id": self.wg1_object_id, "name": "X"}])
+        api_catalog.listing(self.wg1)
+        self.assertFalse(api_catalog.create(self.wg1, Catalog(name="X"), check_exists=1))
+        self.api_client.get.return_value = mock_response([])
+        self.api_client.post.return_value = mock_response({"_id": self.new_id, "name": "X", "$scan": False})
+        self.assertIsInstance(api_catalog.create(self.wg2, Catalog(name="X"), check_exists=1), Catalog)
 
 
 # ##############################################################################

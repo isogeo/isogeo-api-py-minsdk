@@ -18,6 +18,7 @@ import logging
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Datasource
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -92,9 +93,8 @@ class ApiDatasource:
 
         # if caching use or store the workgroup datasources
         if caching:
-            for i in wg_datasources:
-                self.api_client._wg_datasources_urls[i.get("location")] = i.get("_id")
-                self.api_client._wg_datasources_names[i.get("name")] = i.get("_id")
+            wg_cache_fill(self.api_client._wg_datasources_urls, workgroup_id, wg_datasources, key="location")
+            wg_cache_fill(self.api_client._wg_datasources_names, workgroup_id, wg_datasources)
 
         # end of method
         return wg_datasources
@@ -174,10 +174,10 @@ class ApiDatasource:
         # check if datasource already exists in workgroup
         if check_exists == 1:  # check names
             # retrieve workgroup datasources
-            if not self.api_client._wg_datasources_names:
+            if workgroup_id not in self.api_client._wg_datasources_names:
                 self.listing(workgroup_id=workgroup_id, include=())
             # check
-            if datasource.name in self.api_client._wg_datasources_names:
+            if datasource.name in self.api_client._wg_datasources_names.get(workgroup_id, {}):
                 logger.debug(
                     "Datasource with the same name already exists: {}. Use 'datasource_update' instead.".format(
                         datasource.name
@@ -186,10 +186,10 @@ class ApiDatasource:
                 return False
         elif check_exists == 2:  # check URL (location)
             # retrieve workgroup datasources
-            if not self.api_client._wg_datasources_urls:
+            if workgroup_id not in self.api_client._wg_datasources_urls:
                 self.listing(workgroup_id=workgroup_id, include=())
             # check
-            if datasource.location in self.api_client._wg_datasources_urls:
+            if datasource.location in self.api_client._wg_datasources_urls.get(workgroup_id, {}):
                 logger.debug(
                     "Datasource with the same url (location) already exists: {}. Use 'datasource_update' instead.".format(
                         datasource.location
@@ -221,10 +221,8 @@ class ApiDatasource:
 
         # load new datasource and save it to the cache
         new_datasource = Datasource(**req_new_datasource.json())
-        self.api_client._wg_datasources_names[new_datasource.name] = new_datasource._id
-        self.api_client._wg_datasources_urls[
-            new_datasource.location
-        ] = new_datasource._id
+        wg_cache_set(self.api_client._wg_datasources_names, workgroup_id, new_datasource.name, new_datasource._id)
+        wg_cache_set(self.api_client._wg_datasources_urls, workgroup_id, new_datasource.location, new_datasource._id)
 
         # end of method
         return new_datasource
@@ -366,12 +364,8 @@ class ApiDatasource:
         # update datasource in cache
         new_datasource = Datasource(**req_datasource_update.json())
         if caching:
-            self.api_client._wg_datasources_urls[
-                new_datasource.location
-            ] = new_datasource._id
-            self.api_client._wg_datasources_names[
-                new_datasource.name
-            ] = new_datasource._id
+            wg_cache_set(self.api_client._wg_datasources_urls, workgroup_id, new_datasource.location, new_datasource._id)
+            wg_cache_set(self.api_client._wg_datasources_names, workgroup_id, new_datasource.name, new_datasource._id)
 
         # end of method
         return new_datasource

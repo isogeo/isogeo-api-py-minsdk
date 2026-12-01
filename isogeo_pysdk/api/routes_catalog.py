@@ -24,6 +24,7 @@ from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.enums import CatalogStatisticsTags
 from isogeo_pysdk.models import Catalog, Metadata
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -117,9 +118,7 @@ class ApiCatalog:
 
         # if caching use or store the workgroup catalogs
         if caching:
-            self.api_client._wg_catalogs_names = {
-                i.get("name"): i.get("_id") for i in wg_catalogs
-            }
+            wg_cache_fill(self.api_client._wg_catalogs_names, workgroup_id, wg_catalogs)
 
         # end of method
         return wg_catalogs
@@ -245,10 +244,10 @@ class ApiCatalog:
         # check if catalog already exists in workgroup
         if check_exists == 1:
             # retrieve workgroup catalogs
-            if not self.api_client._wg_catalogs_names:
+            if workgroup_id not in self.api_client._wg_catalogs_names:
                 self.listing(workgroup_id=workgroup_id, include=())
             # check
-            if catalog.name in self.api_client._wg_catalogs_names:
+            if catalog.name in self.api_client._wg_catalogs_names.get(workgroup_id, {}):
                 logger.debug(
                     "Catalog with the same name already exists: {}. Use 'catalog_update' instead.".format(
                         catalog.name
@@ -284,7 +283,7 @@ class ApiCatalog:
 
         # load new catalog and save it to the cache
         new_catalog = Catalog(**new_catalog)
-        self.api_client._wg_catalogs_names[new_catalog.name] = new_catalog._id
+        wg_cache_set(self.api_client._wg_catalogs_names, workgroup_id, new_catalog.name, new_catalog._id)
 
         # end of method
         return new_catalog
@@ -412,7 +411,7 @@ class ApiCatalog:
         # load new catalog and save it to the cache
         new_catalog = Catalog(**new_catalog)
         if caching:
-            self.api_client._wg_catalogs_names[new_catalog.name] = new_catalog._id
+            wg_cache_set(self.api_client._wg_catalogs_names, catalog.owner.get("_id"), new_catalog.name, new_catalog._id)
 
         # end of method
         return new_catalog

@@ -69,9 +69,9 @@ class ApiThesaurus:
 
         thesauri = req_thesauri.json()
 
-        # if caching use or store the workgroup specifications
+        # if caching use or store the thesauri
         if caching and not self.api_client._thesauri_codes:
-            self.api_client._wg_specifications_names = {
+            self.api_client._thesauri_codes = {
                 i.get("code"): i.get("_id") for i in thesauri
             }
 

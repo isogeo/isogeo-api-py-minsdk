@@ -22,6 +22,7 @@ from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.enums import ContactRoles
 from isogeo_pysdk.models import Contact, Metadata
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -95,14 +96,9 @@ class ApiContact:
         wg_contacts = req_wg_contacts.json()
 
         # if caching use or store the workgroup contacts
-        if (
-            caching
-            and not self.api_client._wg_contacts_emails
-            and not self.api_client._wg_contacts_names
-        ):
-            for i in wg_contacts:
-                self.api_client._wg_contacts_emails[i.get("email")] = i.get("_id")
-                self.api_client._wg_contacts_names[i.get("name")] = i.get("_id")
+        if caching:
+            wg_cache_fill(self.api_client._wg_contacts_emails, workgroup_id, wg_contacts, key="email")
+            wg_cache_fill(self.api_client._wg_contacts_names, workgroup_id, wg_contacts)
 
         # end of method
         return wg_contacts
@@ -171,28 +167,30 @@ class ApiContact:
         # check if contact already exists in workgroup
         if check_exists == 1:
             # retrieve workgroup contacts
-            if not self.api_client._wg_contacts_names:
+            if workgroup_id not in self.api_client._wg_contacts_names:
                 self.listing(workgroup_id=workgroup_id, include=())
+            wg_contacts_names = self.api_client._wg_contacts_names.get(workgroup_id, {})
             # check
-            if contact.name in self.api_client._wg_contacts_names:
+            if contact.name in wg_contacts_names:
                 logger.debug(
                     "Contact with the same name already exists: {}. Use 'contact_update' instead.".format(
                         contact.name
                     )
                 )
-                return self.get(self.api_client._wg_contacts_names.get(contact.name))
+                return self.get(wg_contacts_names.get(contact.name))
         elif check_exists == 2:
             # retrieve workgroup contacts
-            if not self.api_client._wg_contacts_emails:
+            if workgroup_id not in self.api_client._wg_contacts_emails:
                 self.listing(workgroup_id=workgroup_id, include=())
+            wg_contacts_emails = self.api_client._wg_contacts_emails.get(workgroup_id, {})
             # check
-            if contact.email in self.api_client._wg_contacts_emails:
+            if contact.email in wg_contacts_emails:
                 logger.debug(
                     "Contact with the same email already exists: {}. Use 'contact_update' instead.".format(
                         contact.email
                     )
                 )
-                return self.get(self.api_client._wg_contacts_emails.get(contact.email))
+                return self.get(wg_contacts_emails.get(contact.email))
         else:
             pass
 
@@ -218,8 +216,8 @@ class ApiContact:
 
         # load new contact and save it to the cache
         new_contact = Contact(**req_new_contact.json())
-        self.api_client._wg_contacts_names[new_contact.name] = new_contact._id
-        self.api_client._wg_contacts_emails[new_contact.email] = new_contact._id
+        wg_cache_set(self.api_client._wg_contacts_names, workgroup_id, new_contact.name, new_contact._id)
+        wg_cache_set(self.api_client._wg_contacts_emails, workgroup_id, new_contact.email, new_contact._id)
 
         # end of method
         return new_contact
@@ -335,7 +333,9 @@ class ApiContact:
         # update contact in cache
         new_contact = Contact(**req_contact_update.json())
         if caching:
-            self.api_client._wg_contacts_names[new_contact.name] = new_contact._id
+            wg_id = contact.owner.get("_id")
+            wg_cache_set(self.api_client._wg_contacts_names, wg_id, new_contact.name, new_contact._id)
+            wg_cache_set(self.api_client._wg_contacts_emails, wg_id, new_contact.email, new_contact._id)
 
         # end of method
         return new_contact

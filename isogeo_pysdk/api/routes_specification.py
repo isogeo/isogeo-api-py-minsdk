@@ -21,6 +21,7 @@ from requests.models import Response
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Conformity, Metadata, Specification
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -98,9 +99,7 @@ class ApiSpecification:
 
         # if caching use or store the workgroup specifications
         if caching:
-            self.api_client._wg_specifications_names = {
-                i.get("name"): i.get("_id") for i in wg_specifications
-            }
+            wg_cache_fill(self.api_client._wg_specifications_names, workgroup_id, wg_specifications)
 
         # end of method
         return wg_specifications
@@ -167,10 +166,10 @@ class ApiSpecification:
         # check if specification already exists in workgroup
         if check_exists == 1:
             # retrieve workgroup specifications
-            if len(self.api_client._wg_specifications_names) == 0:
+            if workgroup_id not in self.api_client._wg_specifications_names:
                 self.listing(workgroup_id=workgroup_id, include=())
             # check
-            if specification.name in self.api_client._wg_specifications_names:
+            if specification.name in self.api_client._wg_specifications_names.get(workgroup_id, {}):
                 logger.debug(
                     "Specification with the same name already exists: {}. Use 'specification_update' instead.".format(
                         specification.name
@@ -203,9 +202,7 @@ class ApiSpecification:
         # load new specification and save it to the cache
         new_specification = Specification(**req_new_specification.json())
         if caching:
-            self.api_client._wg_specifications_names[
-                new_specification.name
-            ] = new_specification._id
+            wg_cache_set(self.api_client._wg_specifications_names, workgroup_id, new_specification.name, new_specification._id)
 
         # end of method
         return new_specification
@@ -251,7 +248,7 @@ class ApiSpecification:
         req_check = checker.check_api_response(req_specification_deletion)
         if isinstance(req_check, tuple):
             return req_check
-        elif len(self.api_client._wg_specifications_names) > 0:
+        elif workgroup_id in self.api_client._wg_specifications_names:
             self.listing(workgroup_id=workgroup_id, include=())
         else:
             pass
@@ -333,9 +330,12 @@ class ApiSpecification:
         # update specification in cache
         new_specification = Specification(**req_specification_update.json())
         if caching:
-            self.api_client._wg_specifications_names[
-                new_specification.name
-            ] = new_specification._id
+            wg_cache_set(
+                self.api_client._wg_specifications_names,
+                specification.owner.get("_id"),
+                new_specification.name,
+                new_specification._id,
+            )
 
         # end of method
         return new_specification
