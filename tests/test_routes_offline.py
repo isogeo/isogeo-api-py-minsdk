@@ -27,9 +27,10 @@ from uuid import uuid4
 from isogeo_pysdk.api.routes_catalog import ApiCatalog
 from isogeo_pysdk.api.routes_contact import ApiContact
 from isogeo_pysdk.api.routes_metadata import ApiMetadata
+from isogeo_pysdk.api.routes_metadata_bulk import ApiBulk
 from isogeo_pysdk.api.routes_service import ApiService
 from isogeo_pysdk.api.routes_share import ApiShare
-from isogeo_pysdk.models import Catalog, Contact, Metadata, Share
+from isogeo_pysdk.models import Catalog, Contact, Keyword, Metadata, Share
 from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
 
 
@@ -212,6 +213,35 @@ class TestServiceCreate(unittest.TestCase):
         self.api_service.create(self.wg_id, self.url, service_title="Service")
         self.assertEqual(self.api_client.patch.call_args.kwargs.get("json"), {"title": "Service"})
         self.api_client.metadata.update.assert_not_called()
+
+
+class TestBulk(unittest.TestCase):
+    """ApiBulk must convert every Metadata into its UUID and never replay requests (#360)."""
+
+    def setUp(self):
+        self.api_client = mock_api_client()
+        self.api_bulk = ApiBulk(self.api_client)
+        self.keyword = Keyword(_id=uuid4().hex, text="test")
+
+    def test_prepare_converts_all_metadatas(self):
+        md_ids = [uuid4().hex for _ in range(4)]
+        prepared = self.api_bulk.prepare(
+            metadatas=[Metadata(_id=md_id) for md_id in md_ids] + ["not an uuid"],
+            action="add",
+            target="keywords",
+            models=(self.keyword,),
+        )
+        self.assertEqual(prepared.query, {"ids": md_ids})
+
+    def test_bulk_data_is_not_shared(self):
+        self.api_bulk.prepare(metadatas=(uuid4().hex,), action="add", target="keywords", models=(self.keyword,))
+        self.assertEqual(ApiBulk(mock_api_client()).BULK_DATA, [])
+
+    def test_bulk_data_is_emptied_after_a_failure(self):
+        self.api_bulk.prepare(metadatas=(uuid4().hex,), action="add", target="keywords", models=(self.keyword,))
+        self.api_client.post.return_value = mock_response({"message": "error"}, status_code=500)
+        self.assertEqual(self.api_bulk.send(), (False, 500))
+        self.assertEqual(self.api_bulk.BULK_DATA, [])
 
 
 # ##############################################################################

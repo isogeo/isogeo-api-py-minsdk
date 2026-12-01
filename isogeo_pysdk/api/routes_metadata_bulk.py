@@ -73,9 +73,9 @@ class ApiBulk:
 
     """
 
-    BULK_DATA = []
-
     def __init__(self, api_client=None):
+        # requests prepared to be sent in one shot (instance attribute: not shared between clients)
+        self.BULK_DATA = []
         if api_client is not None:
             self.api_client = api_client
 
@@ -107,26 +107,17 @@ class ApiBulk:
         # prepared_request.target = target.lower()
         prepared_request.target = target
 
-        # check metadatas uuid
-        metadatas = list(metadatas)
+        # check metadatas uuid, building a new list (removing items from the iterated list skips some of them)
+        metadatas_ids = []
         for i in metadatas:
-            if isinstance(i, str) and not checker.check_is_uuid(i):
-                logger.error("Not a correct UUID: {}".format(i))
-                metadatas.remove(i)
-            elif isinstance(i, Metadata) and not checker.check_is_uuid(i._id):
-                logger.error(
-                    "Metadata passed but with an incorrect UUID: {}".format(i._id)
-                )
-                metadatas.remove(i)
-            elif isinstance(i, Metadata) and checker.check_is_uuid(i._id):
-                logger.debug("Metadata passed, extracting the UUID: {}".format(i._id))
-                metadatas.append(i._id)
-                metadatas.remove(i)
+            md_id = i._id if isinstance(i, Metadata) else i
+            if isinstance(md_id, str) and checker.check_is_uuid(md_id):
+                metadatas_ids.append(md_id)
             else:
-                continue
+                logger.error("Not a correct metadata UUID, ignored: {}".format(md_id))
 
         # add it to the prepared request query
-        prepared_request.query = {"ids": metadatas}
+        prepared_request.query = {"ids": metadatas_ids}
 
         # check passed objects
         obj_type = models[0]
@@ -154,24 +145,24 @@ class ApiBulk:
         # build request url
         url_metadata_bulk = self.utils.get_request_base_url(route="resources")
 
-        # request
-        req_metadata_bulk = self.api_client.post(
-            url=url_metadata_bulk,
-            json=self.BULK_DATA,
-            headers=self.api_client.header,
-            proxies=self.api_client.proxies,
-            stream=True,
-            verify=self.api_client.ssl,
-            timeout=self.api_client.timeout,
-        )
+        # request, then empty bulk data even if it failed: the next send must not replay these requests
+        try:
+            req_metadata_bulk = self.api_client.post(
+                url=url_metadata_bulk,
+                json=self.BULK_DATA,
+                headers=self.api_client.header,
+                proxies=self.api_client.proxies,
+                stream=True,
+                verify=self.api_client.ssl,
+                timeout=self.api_client.timeout,
+            )
+        finally:
+            self.BULK_DATA.clear()
 
         # checking response
         req_check = checker.check_api_response(req_metadata_bulk)
         if isinstance(req_check, tuple):
             return req_check
-
-        # empty bulk data
-        self.BULK_DATA.clear()
 
         return [BulkReport(**req) for req in req_metadata_bulk.json()]
 
