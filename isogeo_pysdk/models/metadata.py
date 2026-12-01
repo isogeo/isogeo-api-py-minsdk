@@ -435,6 +435,8 @@ class Metadata(object):
             self._published = published
         if scale is not None:
             self._scale = scale
+        if series is not None:
+            self._series = series
         if serviceLayers is not None:
             self._serviceLayers = serviceLayers
         if specifications is not None:
