@@ -72,7 +72,9 @@ class Invitation(object):
         "email": str,
         "expiresIn": int,
         "group": Workgroup,
+        "isKnownUser": bool,
         "role": str,
+        "token": str,
     }
 
     ATTR_CREA = {"email": str, "role": str, "group": str}
@@ -87,7 +89,9 @@ class Invitation(object):
         email: dict = None,
         expiresIn: str = None,
         group: str = None,
+        isKnownUser: bool = None,
         role: bool = None,
+        token: str = None,
         **kwargs,
     ):
         """Invitation model."""
@@ -103,7 +107,9 @@ class Invitation(object):
         self._email = None
         self._expiresIn = None
         self._group = None
+        self._isKnownUser = None
         self._role = None
+        self._token = None
 
         # if values have been passed, so use them as objects attributes.
         # attributes are prefixed by an underscore '_'
@@ -119,8 +125,12 @@ class Invitation(object):
             self._expiresIn = expiresIn
         if group is not None:
             self._group = group
+        if isKnownUser is not None:
+            self._isKnownUser = isKnownUser
         if role is not None:
             self._role = role
+        if token is not None:
+            self._token = token
 
     # -- PROPERTIES --------------------------------------------------------------------
     # created of the user related to the metadata
@@ -229,6 +239,26 @@ class Invitation(object):
         """
 
         self._group = group
+
+    # isKnownUser
+    @property
+    def isKnownUser(self) -> bool:
+        """Find out if the invited email matches an existing user account (returned by the API when getting an invitation).
+
+        :return: The isKnownUser value of this Invitation.
+        :rtype: bool
+        """
+        return self._isKnownUser
+
+    # token
+    @property
+    def token(self) -> str:
+        """Gets the token of this Invitation (only returned by on-premises API).
+
+        :return: The token of this Invitation.
+        :rtype: str
+        """
+        return self._token
 
     # -- METHODS -----------------------------------------------------------------------
     def to_dict(self) -> dict:

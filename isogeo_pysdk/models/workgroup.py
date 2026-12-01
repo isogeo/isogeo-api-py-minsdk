@@ -64,6 +64,9 @@ class Workgroup(object):
                 'type': 'group',
                 'zipCode': '75012'
             },
+            'context': 'Free text describing the workgroup context',
+            'defaultSort': '#relevance',
+            'hasAIFunctionalities': False,
             'hasCswClient': True,
             'hasScanFme': True,
             'hasNewScriptScan': True,
@@ -108,6 +111,9 @@ class Workgroup(object):
         "canCreateMetadata": bool,
         "code": str,
         "contact": Contact,
+        "context": str,
+        "defaultSort": str,
+        "hasAIFunctionalities": bool,
         "hasCswClient": bool,
         "hasScanFme": bool,
         "hasNewScriptScan": bool,
@@ -119,6 +125,7 @@ class Workgroup(object):
         "limits": dict,
         "keywordsCasing": str,
         "metadataLanguage": str,
+        "shares": list,
         "themeColor": str,
     }
 
@@ -156,6 +163,9 @@ class Workgroup(object):
         canCreateMetadata: bool = None,
         code: str = None,
         contact: Contact = None,
+        context: str = None,
+        defaultSort: str = None,
+        hasAIFunctionalities: bool = None,
         hasCswClient: bool = None,
         hasScanFme: bool = None,
         hasNewScriptScan: bool = None,
@@ -167,6 +177,7 @@ class Workgroup(object):
         keywordsCasing: str = None,
         limits: dict = None,
         metadataLanguage: str = None,
+        shares: list = None,
         themeColor: str = None,
         **kwargs,
     ):
@@ -187,6 +198,9 @@ class Workgroup(object):
         self._canCreateMetadata = None
         self._code = code
         self._contact = Contact
+        self._context = None
+        self._defaultSort = None
+        self._hasAIFunctionalities = None
         self._hasCswClient = None
         self._hasScanFme = None
         self._hasNewScriptScan = None
@@ -198,6 +212,7 @@ class Workgroup(object):
         self._keywordsCasing = None
         self._limits = None
         self._metadataLanguage = None
+        self._shares = None
         self._themeColor = None
 
         # if values have been passed, so use them as objects attributes.
@@ -220,6 +235,12 @@ class Workgroup(object):
             self._canCreateMetadata = canCreateMetadata
         if code is not None:
             self._code = code
+        if context is not None:
+            self._context = context
+        if defaultSort is not None:
+            self._defaultSort = defaultSort
+        if hasAIFunctionalities is not None:
+            self._hasAIFunctionalities = hasAIFunctionalities
         if hasCswClient is not None:
             self._hasCswClient = hasCswClient
         if hasScanFme is not None:
@@ -242,6 +263,8 @@ class Workgroup(object):
             self._limits = limits
         if metadataLanguage is not None:
             self._metadataLanguage = metadataLanguage
+        if shares is not None:
+            self._shares = shares
         if themeColor is not None:
             self._themeColor = themeColor
 
@@ -387,6 +410,63 @@ class Workgroup(object):
             raise ValueError("Invalid value for `contact`, must not be `None`")
 
         self._contact = contact
+
+    # context
+    @property
+    def context(self) -> str:
+        """Gets the context of this Workgroup: free text describing the workgroup (returned by the API when getting a workgroup, not in listing).
+
+        :return: The context of this Workgroup.
+        :rtype: str
+        """
+        return self._context
+
+    @context.setter
+    def context(self, context: str):
+        """Sets the context of this Workgroup. When updating, None leaves it unchanged and an empty string clears it.
+
+        :param str context: The context of this Workgroup.
+        """
+
+        self._context = context
+
+    # defaultSort
+    @property
+    def defaultSort(self) -> str:
+        """Gets the default sort of the metadata in the applications of this Workgroup.
+
+        :return: The defaultSort of this Workgroup.
+        :rtype: str
+        """
+        return self._defaultSort
+
+    @defaultSort.setter
+    def defaultSort(self, defaultSort: str):
+        """Sets the default sort of this Workgroup. When updating, None resets it to the API default value ('#relevance').
+
+        :param str defaultSort: The defaultSort of this Workgroup.
+        """
+
+        self._defaultSort = defaultSort
+
+    # hasAIFunctionalities
+    @property
+    def hasAIFunctionalities(self) -> bool:
+        """Find out if the group has access to the AI functionalities.
+
+        :return: The hasAIFunctionalities value of this Workgroup.
+        :rtype: bool
+        """
+        return self._hasAIFunctionalities
+
+    @hasAIFunctionalities.setter
+    def hasAIFunctionalities(self, hasAIFunctionalities: bool):
+        """Sets the access of the group to the AI functionalities.
+
+        :param bool hasAIFunctionalities: The hasAIFunctionalities of this Workgroup.
+        """
+
+        self._hasAIFunctionalities = hasAIFunctionalities
 
     # hasCswClient
     @property
@@ -596,6 +676,16 @@ class Workgroup(object):
         """
 
         self._metadataLanguage = metadataLanguage
+
+    # shares
+    @property
+    def shares(self) -> list:
+        """Gets the shares of this Workgroup (only returned by the API with the 'shares' subresource included).
+
+        :return: The shares of this Workgroup.
+        :rtype: list
+        """
+        return self._shares
 
     # themeColor
     @property

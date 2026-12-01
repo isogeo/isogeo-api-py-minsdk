@@ -34,8 +34,7 @@ class TestModels(unittest.TestCase):
     """Offline tests of the models."""
 
     def test_unexpected_fields_are_ignored(self):
-        """Fields returned by the API but not declared in a model must not raise a TypeError
-        (#355)."""
+        """Fields returned by the API but not declared in a model must not raise a TypeError (#355)."""
         model_classes = [
             cls
             for _, cls in inspect.getmembers(models, inspect.isclass)
@@ -52,6 +51,32 @@ class TestModels(unittest.TestCase):
         """Application creation must send the kind and no unset attribute (#356)."""
         app = models.Application(name="x", type="group", kind="confidential")
         self.assertEqual(app.to_dict_creation(), {"kind": "confidential", "name": "x", "type": "group"})
+
+    def test_api_fields_are_declared(self):
+        """Fields added to the API are stored by the models (#355)."""
+        cases = {
+            models.Workgroup: {
+                "context": "ctx",
+                "defaultSort": "#relevance",
+                "hasAIFunctionalities": True,
+                "shares": [{"_id": "x"}],
+            },
+            models.Invitation: {"isKnownUser": True, "token": "x"},
+            models.Catalog: {"shares": [{"_id": "x"}]},
+            models.ServiceLayer: {"service": {"_id": "x"}, "subLayers": [{"id": "x"}]},
+        }
+        for cls, fields in cases.items():
+            with self.subTest(model=cls.__name__):
+                obj = cls(**fields)
+                for field, value in fields.items():
+                    self.assertEqual(getattr(obj, field), value)
+                    self.assertEqual(obj.to_dict().get(field), value)
+
+    def test_workgroup_update_dict_keeps_new_fields(self):
+        """Workgroup update sends the whole model: the API resets hasAIFunctionalities and defaultSort when they are missing."""
+        workgroup = models.Workgroup(hasAIFunctionalities=True, defaultSort="-_modified")
+        self.assertTrue(workgroup.to_dict()["hasAIFunctionalities"])
+        self.assertEqual(workgroup.to_dict()["defaultSort"], "-_modified")
 
 
 # ##############################################################################
