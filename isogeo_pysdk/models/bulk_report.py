@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # other model
 from isogeo_pysdk.models.bulk_request import BulkRequest
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -26,7 +34,10 @@ class BulkReport(object):
 
     ATTR_TYPES = {"ignored": dict, "request": BulkRequest}
 
-    def __init__(self, ignored: dict = None, request: BulkRequest = None):
+    def __init__(self, ignored: dict = None, request: BulkRequest = None, **kwargs):
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self._ignored = None

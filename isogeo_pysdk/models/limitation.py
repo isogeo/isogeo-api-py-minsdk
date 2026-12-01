@@ -12,11 +12,19 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # package
 from isogeo_pysdk.enums import LimitationRestrictions, LimitationTypes
 from isogeo_pysdk.models.directive import Directive
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -64,6 +72,7 @@ class Limitation(object):
         restriction: str = None,
         type: str = None,
         parent_resource: str = None,  # specific to implementation
+        **kwargs,
     ):
         """Limitation model.
 
@@ -74,6 +83,10 @@ class Limitation(object):
         :param str type: limitation type, defaults to None
         :param str parent_resource: UUID of the metadata containgin the limitation
         """
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__id = None

@@ -460,14 +460,9 @@ class Metadata(object):
         if validityComment is not None:
             self._validityComment = validityComment
 
-        # warn about unsupported attributes
-        # if len(kwargs):
-        #     logger.warning(
-        #         "Following fields were not expected and have been ignored. "
-        #         "Maybe consider adding them to the model: {}.".format(
-        #             " | ".join(kwargs.keys())
-        #         )
-        #     )
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
     # -- PROPERTIES --------------------------------------------------------------------
     # abilities of the user related to the metadata

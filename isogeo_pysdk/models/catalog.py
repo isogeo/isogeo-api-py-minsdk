@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # other model
 from isogeo_pysdk.models.workgroup import Workgroup
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -109,8 +117,13 @@ class Catalog(object):
         name: str = None,
         owner: Workgroup = None,
         scan: bool = None,
+        **kwargs,
     ):
         """Catalog model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__abilities = None

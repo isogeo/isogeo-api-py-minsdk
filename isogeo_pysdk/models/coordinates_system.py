@@ -12,7 +12,15 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -39,9 +47,13 @@ class CoordinateSystem(object):
     ATTR_MAP = {}
 
     def __init__(
-        self, _tag: str = None, alias: str = None, code: str = None, name: str = None
+        self, _tag: str = None, alias: str = None, code: str = None, name: str = None, **kwargs
     ):
         """Coordinate-systems model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__tag = None

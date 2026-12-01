@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # package
 from isogeo_pysdk.enums import ApplicationTypes
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -126,8 +134,13 @@ class Application(object):
         staff: bool = None,
         type: str = None,
         url: str = None,
+        **kwargs,
     ):
         """Application model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__abilities = None

@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # other model
 from isogeo_pysdk.models.thesaurus import Thesaurus
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -79,8 +87,13 @@ class Keyword(object):
         description: str = None,  # only for INSPIRE and ISO19115 thesauri
         thesaurus: Thesaurus = None,
         text: bool = None,
+        **kwargs,
     ):
         """Keyword model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__abilities = None

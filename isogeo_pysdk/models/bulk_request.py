@@ -11,10 +11,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # other model
 from isogeo_pysdk.enums import BulkActions, BulkTargets
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -31,7 +39,11 @@ class BulkRequest(object):
         model: int = None,
         query: dict = None,
         target: str = None,
+        **kwargs,
     ):
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self._action = None
