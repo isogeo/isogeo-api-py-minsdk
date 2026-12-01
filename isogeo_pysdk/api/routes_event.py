@@ -141,7 +141,7 @@ class ApiEvent:
                 datetime.strptime(event.date, "%Y-%m-%d")
             elif len(event.date) == 25:
                 # ISO 8601 as returned by the API: '2019-08-09T00:00:00+00:00'
-                datetime.strptime(event.date[:10], "%Y-%m-%dT%H:%M:%S")
+                datetime.strptime(event.date[:19], "%Y-%m-%dT%H:%M:%S")
             else:
                 logger.warning("Unknown date format: {}".format(event.date))
         elif isinstance(event.date, datetime):
@@ -157,7 +157,9 @@ class ApiEvent:
             )
             # filter on creation events
             events_creation = [
-                event for evt in metadata_events.events if evt.get("kind") == "creation"
+                Event(**evt, parent_resource=metadata._id)
+                for evt in metadata_events.events
+                if evt.get("kind") == "creation"
             ]
             if events_creation:
                 logger.warning(

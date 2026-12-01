@@ -26,11 +26,12 @@ from uuid import uuid4
 # module target
 from isogeo_pysdk.api.routes_catalog import ApiCatalog
 from isogeo_pysdk.api.routes_contact import ApiContact
+from isogeo_pysdk.api.routes_event import ApiEvent
 from isogeo_pysdk.api.routes_metadata import ApiMetadata
 from isogeo_pysdk.api.routes_metadata_bulk import ApiBulk
 from isogeo_pysdk.api.routes_service import ApiService
 from isogeo_pysdk.api.routes_share import ApiShare
-from isogeo_pysdk.models import Catalog, Contact, Keyword, Metadata, Share
+from isogeo_pysdk.models import Catalog, Contact, Event, Keyword, Metadata, Share
 from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
 
 
@@ -242,6 +243,26 @@ class TestBulk(unittest.TestCase):
         self.api_client.post.return_value = mock_response({"message": "error"}, status_code=500)
         self.assertEqual(self.api_bulk.send(), (False, 500))
         self.assertEqual(self.api_bulk.BULK_DATA, [])
+
+
+class TestEventCreate(unittest.TestCase):
+    """ApiEvent.create must accept API dates and return the existing creation event (#342)."""
+
+    def setUp(self):
+        self.api_client = mock_api_client()
+        self.md = Metadata(_id=uuid4().hex)
+        self.existing_id = uuid4().hex
+        self.api_client.metadata.get.return_value = Metadata(
+            _id=self.md._id, events=[{"_id": self.existing_id, "kind": "creation", "date": "2019-08-09T00:00:00+00:00"}]
+        )
+        self.api_event = ApiEvent(self.api_client)
+
+    def test_existing_creation_event_is_returned(self):
+        existing = self.api_event.create(self.md, Event(kind="creation", date="2020-01-01T00:00:00+00:00"))
+        self.assertIsInstance(existing, Event)
+        self.assertEqual(existing._id, self.existing_id)
+        self.assertEqual(existing.parent_resource, self.md._id)
+        self.api_client.post.assert_not_called()
 
 
 # ##############################################################################
