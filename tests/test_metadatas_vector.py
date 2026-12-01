@@ -914,9 +914,10 @@ class TestMetadatasVector(unittest.TestCase):
         self.assertEqual(sorted(trans.get("languageCode") for trans in updated_metadata.translations), ["en", "fr"])
 
         # emptying both title and abstract deletes the translation
-        metadata_toUpdate.title = None
-        metadata_toUpdate.abstract = None
-        self.assertIsInstance(self.isogeo.metadata.update(metadata=metadata_toUpdate, lang="en"), Metadata)
+        self.assertIsInstance(
+            self.isogeo.metadata.update(metadata=metadata_toUpdate, lang="en", fields_to_clear=("title", "abstract")),
+            Metadata,
+        )
         updated_metadata = self.isogeo.metadata.get(created_metadata._id, ("translations",), "fr")
         self.assertEqual([trans.get("languageCode") for trans in updated_metadata.translations], ["fr"])
 
