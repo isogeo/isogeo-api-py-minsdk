@@ -181,8 +181,13 @@ class Share(object):
         rights: list = None,
         type: str = None,
         urlToken: str = None,
+        **kwargs,
     ):
         """Share model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__created = None

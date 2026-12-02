@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # other model
 from isogeo_pysdk.models.workgroup import Workgroup
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -81,6 +89,7 @@ class Catalog(object):
         "name": str,
         "owner": Workgroup,
         "scan": bool,
+        "shares": list,
     }
 
     ATTR_CREA = {"code": str, "name": str, "scan": bool}
@@ -109,8 +118,14 @@ class Catalog(object):
         name: str = None,
         owner: Workgroup = None,
         scan: bool = None,
+        shares: list = None,
+        **kwargs,
     ):
         """Catalog model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__abilities = None
@@ -123,6 +138,7 @@ class Catalog(object):
         self._name = None
         self._owner = (None,)
         self._scan = None
+        self._shares = None
 
         # if values have been passed, so use them as objects attributes.
         # attributes are prefixed by an underscore '_'
@@ -144,6 +160,8 @@ class Catalog(object):
             self._name = name
         if scan is not None:
             self._scan = scan
+        if shares is not None:
+            self._shares = shares
 
         # required
         self._owner = owner
@@ -283,6 +301,16 @@ class Catalog(object):
         """
 
         self._scan = scan
+
+    # shares
+    @property
+    def shares(self) -> list:
+        """Gets the shares of this Catalog (only returned by the API with the 'shares' subresource included).
+
+        :return: The shares of this Catalog.
+        :rtype: list
+        """
+        return self._shares
 
     # -- METHODS -----------------------------------------------------------------------
     def to_dict(self) -> dict:

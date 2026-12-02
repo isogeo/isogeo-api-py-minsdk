@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # submodels
 from isogeo_pysdk.models.contact import Contact
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -97,8 +105,13 @@ class User(object):
         memberships: dict = None,
         staff: bool = None,
         timezone: str = None,
+        **kwargs,
     ):
         """User model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__abilities = None

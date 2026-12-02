@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # submodules
 from isogeo_pysdk.enums import EventKinds
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -56,8 +64,13 @@ class Event(object):
         kind: str = None,
         parent_resource: str = None,
         waitForSync: bool = 1,
+        **kwargs,
     ):
         """Event model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__id = None

@@ -257,11 +257,8 @@ class TestServiceLayers(unittest.TestCase):
             metadata_id=metadata_service._id, include=("layers",)
         )
 
-        li_associated_layers = [
-            layer
-            for layer in service_updated.layers
-            if layer.get("dataset") is not None
-        ]
+        # target the created layer: the service also holds the layers autofilled from its capabilities
+        li_associated_layers = [layer for layer in service_updated.layers if layer.get("_id") == layer_created._id]
 
         # test results
         self.assertIsInstance(li_associated_layers[0].get("dataset"), dict)
@@ -323,11 +320,8 @@ class TestServiceLayers(unittest.TestCase):
             metadata_id=metadata_service._id, include=("layers",)
         )
 
-        li_associated_layers = [
-            layer
-            for layer in service_updated.layers
-            if layer.get("noGeoDatasets") is not None
-        ]
+        # target the created layer: the service also holds the layers autofilled from its capabilities
+        li_associated_layers = [layer for layer in service_updated.layers if layer.get("_id") == layer_created._id]
 
         # test results
         self.assertIsInstance(li_associated_layers[0].get("noGeoDatasets"), list)

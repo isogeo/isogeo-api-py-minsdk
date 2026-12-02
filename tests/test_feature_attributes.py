@@ -242,6 +242,26 @@ class TestFeatureAttributes(unittest.TestCase):
                 metadata=self.dtng_metadata_fixture_existing, attribute=local_obj
             )
 
+    def test_feature_attributes_import_from_empty_dataset(self):
+        """import_from_dataset - nothing is imported from a metadata without feature attributes (#354)"""
+        md_source = self.isogeo.metadata.create(
+            WORKGROUP_TEST_FIXTURE_UUID,
+            metadata=Metadata(title="{} - source".format(get_test_marker()), type="vectorDataset"),
+        )
+        md_dest = self.isogeo.metadata.create(
+            WORKGROUP_TEST_FIXTURE_UUID,
+            metadata=Metadata(title="{} - destination".format(get_test_marker()), type="vectorDataset"),
+        )
+        try:
+            self.assertFalse(self.isogeo.metadata.attributes.import_from_dataset(md_source, md_dest, mode="update_or_add"))
+            self.assertEqual(self.isogeo.metadata.attributes.listing(md_dest), [])
+            # an incorrect mode is rejected before any request
+            with self.assertRaises(ValueError):
+                self.isogeo.metadata.attributes.import_from_dataset(md_source, md_dest, mode="replace")
+        finally:
+            self.isogeo.metadata.delete(md_source._id)
+            self.isogeo.metadata.delete(md_dest._id)
+
     # -- GET --
     def test_featureAttributes_listing(self):
         """GET :resources/{metadata_uuid}/featureAttributes/}"""

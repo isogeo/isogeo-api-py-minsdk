@@ -193,6 +193,26 @@ class TestBulks(unittest.TestCase):
         self.assertIsInstance(req_bulk, list)
         self.assertIsInstance(req_bulk[0], BulkReport)
 
+    def test_bulks_metadata_objects(self):
+        """POST /resources/ - every Metadata object passed is converted to its UUID (#360)"""
+        fixtures = (self.fixture_metadata_1, self.fixture_metadata_2, self.fixture_metadata_3)
+        keyword = Keyword(**sample(self.isogeo.keyword.thesaurus().results, 1)[0])
+
+        prepared_request = self.isogeo.metadata.bulk.prepare(
+            metadatas=fixtures, action="add", target="keywords", models=(keyword,)
+        )
+        self.assertEqual(sorted(prepared_request.query.get("ids")), sorted(md._id for md in fixtures))
+
+        # send the one-shot request: bulk data is emptied afterwards
+        req_bulk = self.isogeo.metadata.bulk.send()
+        self.assertIsInstance(req_bulk, list)
+        self.assertIsInstance(req_bulk[0], BulkReport)
+        self.assertEqual(self.isogeo.metadata.bulk.BULK_DATA, [])
+
+        # the keyword has been added to every metadata
+        for md in fixtures:
+            self.assertIn(keyword._tag, self.isogeo.metadata.get(md._id).tags)
+
 
 # ##############################################################################
 # ##### Stand alone program ########

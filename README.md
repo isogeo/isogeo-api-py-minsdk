@@ -10,7 +10,7 @@ A Python package to use Isogeo REST API.
 
 ## Requirements
 
-Isogeo API requires oAuth2 authentication. To obtain credentials, send us your request by email [projects+api@isogeo.com](mailto:projects+api@isogeo.com).
+Isogeo API requires oAuth2 authentication. To obtain credentials, send us your request by email [support@isogeo.com](mailto:support@isogeo.com).
 
 Based on the well known [`requests`](https://github.com/requests/requests) package and the extension [`requests-oauthlib`](https://github.com/requests/requests-oauthlib).
 

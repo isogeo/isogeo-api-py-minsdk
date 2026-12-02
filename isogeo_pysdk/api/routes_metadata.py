@@ -277,7 +277,9 @@ class ApiMetadata:
         return True
 
     @ApiDecorators._check_bearer_validity
-    def update(self, metadata: Metadata, _http_method: str = "PATCH", lang: str = None) -> Metadata:
+    def update(
+        self, metadata: Metadata, _http_method: str = "PATCH", lang: str = None, fields_to_clear: tuple = ()
+    ) -> Metadata:
         """Update a metadata, but **ONLY** the root attributes, not the subresources.
 
         Certain attributes of the Metadata object to update are required:
@@ -291,12 +293,19 @@ class ApiMetadata:
         In a multilingual workgroup, title and abstract are stored as the translation of the `lang` language:
 
           - creating a translation (language not translated yet) requires a title, otherwise the API returns a 400 error;
-          - emptying both title and abstract of an existing translation deletes this translation.
+          - emptying both title and abstract of an existing translation deletes this translation (see `fields_to_clear`).
+
+        The API applies every field present in the request body, `null` included. So:
+
+          - with PATCH, only the attributes set on the metadata (not `None`) are sent, plus those listed in `fields_to_clear`;
+          - with PUT (forced for services), all the creation attributes are sent: the metadata must be complete (retrieved with `get`).
 
         :param Metadata metadata: metadata object to update
         :param str _http_method: HTTP method (verb) to use. \
             Default to 'PATCH' but can be set to 'PUT' in certain cases (services).
         :param str lang: language code of the translation to create or update (multilingual workgroups only)
+        :param tuple fields_to_clear: attributes to empty (sent as `null`), whatever their value on the metadata. \
+            Must be among :attr:`Metadata.ATTR_CREA` keys.
 
         :rtype: Metadata
         :returns: the updated metadata or the request error.
@@ -312,6 +321,9 @@ class ApiMetadata:
             # push it online
             isogeo.metadata.update(my_metadata)
 
+            # delete the english translation of a metadata in a multilingual workgroup
+            isogeo.metadata.update(my_metadata, lang="en", fields_to_clear=("title", "abstract"))
+
         """
         # check metadata UUID
         if not checker.check_is_uuid(metadata._id):
@@ -320,6 +332,15 @@ class ApiMetadata:
             )
         else:
             pass
+
+        # check fields to clear
+        unknown_fields = [field for field in fields_to_clear if field not in Metadata.ATTR_CREA]
+        if unknown_fields:
+            raise ValueError(
+                "Incorrect fields_to_clear value(s) ({}). Must be among: {}".format(
+                    ", ".join(unknown_fields), " | ".join(Metadata.ATTR_CREA)
+                )
+            )
 
         # check metadata required type
         if not metadata.type:
@@ -345,13 +366,20 @@ class ApiMetadata:
 
         # HTTP method according to the metadata.type
         if metadata.type == "service" and _http_method != "PUT":
-            return self.update(metadata=metadata, _http_method="PUT", lang=lang)
+            return self.update(metadata=metadata, _http_method="PUT", lang=lang, fields_to_clear=fields_to_clear)
+
+        # the API applies null values: a PATCH must only carry the set attributes to avoid erasing the others
+        payload = metadata.to_dict_creation()
+        if _http_method == "PATCH":
+            payload = {field: value for field, value in payload.items() if value is not None}
+        for field in fields_to_clear:
+            payload[field] = None
 
         # request
         req_metadata_update = self.api_client.request(
             method=_http_method,
             url=url_metadata_update,
-            json=metadata.to_dict_creation(),
+            json=payload,
             headers=self.api_client.header,
             proxies=self.api_client.proxies,
             verify=self.api_client.ssl,

@@ -21,6 +21,7 @@ from requests.models import Response
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Condition, License, Metadata
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_rename, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -97,10 +98,8 @@ class ApiLicense:
         wg_licenses = req_wg_licenses.json()
 
         # if caching use or store the workgroup licenses
-        if caching and not self.api_client._wg_licenses_names:
-            self.api_client._wg_licenses_names = {
-                i.get("name"): i.get("_id") for i in wg_licenses
-            }
+        if caching:
+            wg_cache_fill(self.api_client._wg_licenses_names, workgroup_id, wg_licenses)
 
         # end of method
         return wg_licenses
@@ -160,10 +159,10 @@ class ApiLicense:
         # check if license already exists in workgroup
         if check_exists == 1:
             # retrieve workgroup licenses
-            if not self.api_client._wg_licenses_names:
+            if workgroup_id not in self.api_client._wg_licenses_names:
                 self.listing(workgroup_id=workgroup_id, include=())
             # check
-            if license.name in self.api_client._wg_licenses_names:
+            if license.name in self.api_client._wg_licenses_names.get(workgroup_id, {}):
                 logger.debug(
                     "License with the same name already exists: {}. Use 'license_update' instead.".format(
                         license.name
@@ -195,7 +194,7 @@ class ApiLicense:
 
         # load new license and save it to the cache
         new_license = License(**req_new_license.json())
-        self.api_client._wg_licenses_names[new_license.name] = new_license._id
+        wg_cache_set(self.api_client._wg_licenses_names, workgroup_id, new_license.name, new_license._id)
 
         # end of method
         return new_license
@@ -311,7 +310,7 @@ class ApiLicense:
         # update license in cache
         new_license = License(**req_license_update.json())
         if caching:
-            self.api_client._wg_licenses_names[new_license.name] = new_license._id
+            wg_cache_rename(self.api_client._wg_licenses_names, new_license.name, new_license._id)
 
         # end of method
         return new_license

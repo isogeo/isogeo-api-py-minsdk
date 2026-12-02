@@ -190,13 +190,8 @@ class ApiFeatureAttribute:
         # check required data
         if not attribute.name:
             raise ValueError("Attribute name is required: {}".format(attribute.name))
-        if not attribute.dataType:
-            logger.warning(
-                ValueError(
-                    "Attribute dataType is missing. "
-                    "An empty string '\"\"' (but != None) will be used."
-                )
-            )
+        # the API requires a dataType, an empty string is accepted
+        if attribute.dataType is None:
             attribute.dataType = ""
 
         # URL
@@ -355,6 +350,9 @@ class ApiFeatureAttribute:
             writable fields of FeatureAttribute, except 'name' used to match the attributes. Created attributes are always \
             copied entirely. Defaults to ("alias", "dataType", "description", "language").
 
+        :returns: True, or False if the source metadata has no feature attributes (nothing imported)
+        :rtype: bool
+
         :raises TypeError: if one metadata is not a vector or DTNG
         :raises ValueError: if mode is not one of accepted value or if a field to update is not a writable field
 
@@ -375,6 +373,12 @@ class ApiFeatureAttribute:
             )
         """
         accepted_modes = ("add", "update", "update_or_add")
+        if mode not in accepted_modes:
+            raise ValueError(
+                "Incorrect mode value ({}). Must be one of: {}".format(
+                    mode, " | ".join(accepted_modes)
+                )
+            )
         # name is excluded because it is the matching key between source and destination attributes
         updatable_fields = [field for field in FeatureAttribute.ATTR_CREA if field != "name"]
         unknown_fields = [field for field in fields_to_update if field not in updatable_fields]
@@ -402,6 +406,11 @@ class ApiFeatureAttribute:
             attributes_source = metadata_source.featureAttributes
         else:
             attributes_source = self.listing(metadata_source)
+        if not attributes_source:
+            logger.warning(
+                "Source metadata {} has no feature attributes: nothing to import.".format(metadata_source._id)
+            )
+            return False
         attributes_dest = self.listing(metadata_dest)
 
         attributes_dest_names = [attr.get("name") for attr in attributes_dest]
@@ -480,12 +489,6 @@ class ApiFeatureAttribute:
                 else:
                     # or create it
                     self.create(metadata_dest, attr_src)
-        else:
-            raise ValueError(
-                "Incorrect mode value ({}). Must be one of: {}".format(
-                    mode, " | ".join(accepted_modes)
-                )
-            )
 
         return True
 

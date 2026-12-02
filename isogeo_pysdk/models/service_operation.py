@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # submodels
 # from isogeo_pysdk.models.resource import Resource as Metadata
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -65,8 +73,13 @@ class ServiceOperation(object):
         verb: str = None,
         # additional parameters
         parent_resource: str = None,
+        **kwargs,
     ):
         """ServiceOperation model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__id = None

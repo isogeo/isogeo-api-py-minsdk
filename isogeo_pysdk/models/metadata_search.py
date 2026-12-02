@@ -12,11 +12,19 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # other model
 # from isogeo_pysdk.models.resource import Metadata
 # from isogeo_pysdk.models.tag import Tag
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -44,8 +52,13 @@ class MetadataSearch(object):
         results: list = None,
         tags: dict = None,
         total: int = None,
+        **kwargs,
     ):
         """Model for object returned by resource/search?."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self._envelope = None

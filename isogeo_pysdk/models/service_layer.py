@@ -12,10 +12,18 @@
 # ##################################
 
 # standard library
+import logging
 import pprint
 
 # package
 from isogeo_pysdk.enums import ServiceLayerTypes
+
+
+# #############################################################################
+# ########## Globals ###############
+# ##################################
+
+logger = logging.getLogger(__name__)
 
 
 # #############################################################################
@@ -57,6 +65,8 @@ class ServiceLayer(object):
         "name": str,
         "mimeTypes": str,
         "parentUid": str,
+        "service": dict,
+        "subLayers": list,
         "targetDataset": dict,
         "titles": list,
         "title": str,
@@ -84,14 +94,21 @@ class ServiceLayer(object):
         name: str = None,  # = id in API model but it's a reserved keyword in Python
         parentUid: str = None,
         mimeTypes: str = None,
+        service: dict = None,
+        subLayers: list = None,
         targetDataset: dict = None,  # only used with POST to indentify dataset metadata to associated the layer with
         titles: list = None,
         title: str = None,
         type: str = None,
         # additional parameters
         parent_resource: str = None,
+        **kwargs,
     ):
         """ServiceLayer model."""
+
+        # ignore fields returned by the API but not declared in the model
+        if kwargs:
+            logger.debug("Ignored unexpected fields: {}".format(", ".join(kwargs)))
 
         # default values for the object attributes/properties
         self.__id = None
@@ -101,6 +118,8 @@ class ServiceLayer(object):
         self._name = None
         self._mimeTypes = None
         self._parentUid = None
+        self._service = None
+        self._subLayers = None
         self._targetDataset = None
         self._titles = None
         self._title = None
@@ -126,6 +145,10 @@ class ServiceLayer(object):
             self._mimeTypes = mimeTypes
         if parentUid is not None:
             self._parentUid = parentUid
+        if service is not None:
+            self._service = service
+        if subLayers is not None:
+            self._subLayers = subLayers
         if targetDataset is not None:
             self._targetDataset = targetDataset
         if titles is not None:
@@ -262,6 +285,26 @@ class ServiceLayer(object):
         """
 
         self._parentUid = parentUid
+
+    # service
+    @property
+    def service(self) -> dict:
+        """Gets the service metadata of this ServiceLayer (only returned by the API with the 'service' subresource included).
+
+        :return: The service of this ServiceLayer.
+        :rtype: dict
+        """
+        return self._service
+
+    # subLayers
+    @property
+    def subLayers(self) -> list:
+        """Gets the sublayers of this ServiceLayer (only returned by the API with the 'sublayers' subresource included).
+
+        :return: The subLayers of this ServiceLayer.
+        :rtype: list
+        """
+        return self._subLayers
 
     # targetDataset
     @property
