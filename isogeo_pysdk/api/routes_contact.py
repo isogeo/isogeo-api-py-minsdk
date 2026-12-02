@@ -22,7 +22,7 @@ from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.enums import ContactRoles
 from isogeo_pysdk.models import Contact, Metadata
-from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_rename, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -333,9 +333,8 @@ class ApiContact:
         # update contact in cache
         new_contact = Contact(**req_contact_update.json())
         if caching:
-            wg_id = contact.owner.get("_id")
-            wg_cache_set(self.api_client._wg_contacts_names, wg_id, new_contact.name, new_contact._id)
-            wg_cache_set(self.api_client._wg_contacts_emails, wg_id, new_contact.email, new_contact._id)
+            wg_cache_rename(self.api_client._wg_contacts_names, new_contact.name, new_contact._id)
+            wg_cache_rename(self.api_client._wg_contacts_emails, new_contact.email, new_contact._id)
 
         # end of method
         return new_contact

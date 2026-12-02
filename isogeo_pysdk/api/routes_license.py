@@ -21,7 +21,7 @@ from requests.models import Response
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Condition, License, Metadata
-from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_rename, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -310,7 +310,7 @@ class ApiLicense:
         # update license in cache
         new_license = License(**req_license_update.json())
         if caching:
-            wg_cache_set(self.api_client._wg_licenses_names, license.owner.get("_id"), new_license.name, new_license._id)
+            wg_cache_rename(self.api_client._wg_licenses_names, new_license.name, new_license._id)
 
         # end of method
         return new_license

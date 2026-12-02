@@ -21,7 +21,7 @@ from requests.models import Response
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Conformity, Metadata, Specification
-from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_rename, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -330,12 +330,7 @@ class ApiSpecification:
         # update specification in cache
         new_specification = Specification(**req_specification_update.json())
         if caching:
-            wg_cache_set(
-                self.api_client._wg_specifications_names,
-                specification.owner.get("_id"),
-                new_specification.name,
-                new_specification._id,
-            )
+            wg_cache_rename(self.api_client._wg_specifications_names, new_specification.name, new_specification._id)
 
         # end of method
         return new_specification

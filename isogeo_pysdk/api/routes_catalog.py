@@ -24,7 +24,7 @@ from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.enums import CatalogStatisticsTags
 from isogeo_pysdk.models import Catalog, Metadata
-from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_rename, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -411,7 +411,7 @@ class ApiCatalog:
         # load new catalog and save it to the cache
         new_catalog = Catalog(**new_catalog)
         if caching:
-            wg_cache_set(self.api_client._wg_catalogs_names, catalog.owner.get("_id"), new_catalog.name, new_catalog._id)
+            wg_cache_rename(self.api_client._wg_catalogs_names, new_catalog.name, new_catalog._id)
 
         # end of method
         return new_catalog

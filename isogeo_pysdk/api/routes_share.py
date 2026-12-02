@@ -21,7 +21,7 @@ from requests.models import Response
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Application, Catalog, Share, Workgroup
-from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_rename, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -295,9 +295,8 @@ class ApiShare:
 
         # update share in cache
         new_share = Share(**req_share_update.json())
-        # the owner workgroup is only known if the API returns it
-        if caching and isinstance(new_share._creator, dict):
-            wg_cache_set(self.api_client._wg_shares, new_share._creator.get("_id"), new_share.name, new_share._id)
+        if caching:
+            wg_cache_rename(self.api_client._wg_shares, new_share.name, new_share._id)
 
         # end of method
         return new_share

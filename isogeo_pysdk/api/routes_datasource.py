@@ -18,7 +18,7 @@ import logging
 from isogeo_pysdk.checker import IsogeoChecker
 from isogeo_pysdk.decorators import ApiDecorators
 from isogeo_pysdk.models import Datasource
-from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_rename, wg_cache_set
 
 # #############################################################################
 # ########## Global #############
@@ -364,8 +364,8 @@ class ApiDatasource:
         # update datasource in cache
         new_datasource = Datasource(**req_datasource_update.json())
         if caching:
-            wg_cache_set(self.api_client._wg_datasources_urls, workgroup_id, new_datasource.location, new_datasource._id)
-            wg_cache_set(self.api_client._wg_datasources_names, workgroup_id, new_datasource.name, new_datasource._id)
+            wg_cache_rename(self.api_client._wg_datasources_urls, new_datasource.location, new_datasource._id)
+            wg_cache_rename(self.api_client._wg_datasources_names, new_datasource.name, new_datasource._id)
 
         # end of method
         return new_datasource

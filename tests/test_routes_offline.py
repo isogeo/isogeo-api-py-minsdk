@@ -26,14 +26,17 @@ from uuid import uuid4
 # module target
 from isogeo_pysdk.api.routes_catalog import ApiCatalog
 from isogeo_pysdk.api.routes_contact import ApiContact
+from isogeo_pysdk.api.routes_datasource import ApiDatasource
 from isogeo_pysdk.api.routes_event import ApiEvent
 from isogeo_pysdk.api.routes_feature_attributes import ApiFeatureAttribute
+from isogeo_pysdk.api.routes_license import ApiLicense
 from isogeo_pysdk.api.routes_metadata import ApiMetadata
 from isogeo_pysdk.api.routes_metadata_bulk import ApiBulk
 from isogeo_pysdk.api.routes_service import ApiService
 from isogeo_pysdk.api.routes_share import ApiShare
-from isogeo_pysdk.models import Catalog, Contact, Event, Keyword, Metadata, Share
-from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_set
+from isogeo_pysdk.api.routes_specification import ApiSpecification
+from isogeo_pysdk.models import Catalog, Contact, Datasource, Event, Keyword, License, Metadata, Share, Specification
+from isogeo_pysdk.workgroup_cache import wg_cache_fill, wg_cache_rename, wg_cache_set
 
 
 # #############################################################################
@@ -181,6 +184,72 @@ class TestWorkgroupCaches(unittest.TestCase):
         self.api_client.get.return_value = mock_response([])
         self.api_client.post.return_value = mock_response({"_id": self.new_id, "name": "X", "$scan": False})
         self.assertIsInstance(api_catalog.create(self.wg2, Catalog(name="X"), check_exists=1), Catalog)
+
+
+class TestWorkgroupCachesUpdate(unittest.TestCase):
+    """An update renames the object in every workgroup cache holding it."""
+
+    def setUp(self):
+        self.api_client = mock_api_client()
+        self.wg1, self.wg2, self.wg3 = uuid4().hex, uuid4().hex, uuid4().hex
+        self.object_id = uuid4().hex
+        self.other_id = uuid4().hex
+        # shared object listed by two workgroups, unknown from the third one
+        self.cache = {
+            self.wg1: {"old": self.object_id, "other": self.other_id},
+            self.wg2: {"old": self.object_id},
+            self.wg3: {"other": self.other_id},
+        }
+        self.expected = {
+            self.wg1: {"new": self.object_id, "other": self.other_id},
+            self.wg2: {"new": self.object_id},
+            self.wg3: {"other": self.other_id},
+        }
+
+    def test_helper(self):
+        wg_cache_rename(self.cache, "new", self.object_id)
+        self.assertEqual(self.cache, self.expected)
+
+    def test_license(self):
+        self.api_client._wg_licenses_names = self.cache
+        self.api_client.put.return_value = mock_response({"_id": self.object_id, "name": "new"})
+        ApiLicense(self.api_client).update(License(_id=self.object_id, name="new", owner={"_id": self.wg1}))
+        self.assertEqual(self.api_client._wg_licenses_names, self.expected)
+
+    def test_specification(self):
+        self.api_client._wg_specifications_names = self.cache
+        self.api_client.put.return_value = mock_response({"_id": self.object_id, "name": "new"})
+        ApiSpecification(self.api_client).update(Specification(_id=self.object_id, name="new", owner={"_id": self.wg1}))
+        self.assertEqual(self.api_client._wg_specifications_names, self.expected)
+
+    def test_contact(self):
+        self.api_client._wg_contacts_names = self.cache
+        self.api_client._wg_contacts_emails = {self.wg1: {"old@x.fr": self.object_id}}
+        self.api_client.put.return_value = mock_response({"_id": self.object_id, "name": "new", "email": "new@x.fr"})
+        ApiContact(self.api_client).update(Contact(_id=self.object_id, name="new", owner={"_id": self.wg1}))
+        self.assertEqual(self.api_client._wg_contacts_names, self.expected)
+        self.assertEqual(self.api_client._wg_contacts_emails, {self.wg1: {"new@x.fr": self.object_id}})
+
+    def test_catalog(self):
+        self.api_client._wg_catalogs_names = self.cache
+        self.api_client.put.return_value = mock_response({"_id": self.object_id, "name": "new", "$scan": False})
+        ApiCatalog(self.api_client).update(Catalog(_id=self.object_id, name="new", owner={"_id": self.wg1}))
+        self.assertEqual(self.api_client._wg_catalogs_names, self.expected)
+
+    def test_share_without_creator(self):
+        """The share route does not need the owner workgroup: the cache used to be left unchanged when the API did not return it."""
+        self.api_client._wg_shares = self.cache
+        self.api_client.put.return_value = mock_response({"_id": self.object_id, "name": "new"})
+        ApiShare(self.api_client).update(Share(_id=self.object_id, name="new", type="application"))
+        self.assertEqual(self.api_client._wg_shares, self.expected)
+
+    def test_datasource(self):
+        self.api_client._wg_datasources_names = self.cache
+        self.api_client._wg_datasources_urls = {self.wg1: {"https://old.fr": self.object_id}}
+        self.api_client.put.return_value = mock_response({"_id": self.object_id, "name": "new", "location": "https://new.fr"})
+        ApiDatasource(self.api_client).update(self.wg1, Datasource(_id=self.object_id, name="new", location="https://new.fr"))
+        self.assertEqual(self.api_client._wg_datasources_names, self.expected)
+        self.assertEqual(self.api_client._wg_datasources_urls, {self.wg1: {"https://new.fr": self.object_id}})
 
 
 @patch("isogeo_pysdk.api.routes_service.requests.request")
