@@ -31,7 +31,7 @@ sphinx~=7.3
 sphinx-autodoc-typehints~=2.3
 sphinx-copybutton~=0.5
 sphinx-markdown-tables==0.0.17
-sphinx-rtd-theme~=2.0
+sphinx-rtd-theme~=3.1
 recommonmark~=0.7
 
 # Packaging
